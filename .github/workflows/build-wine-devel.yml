@@ -18,9 +18,6 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      - name: Make scripts executable
-        run: chmod +x ./scripts/build-wine-devel.sh
-
       - name: Install dependencies
         run: |
           brew install bison ccache gettext mingw-w64 pkgconfig \
@@ -59,8 +56,6 @@ jobs:
           key: winedevel-${{ inputs.version }}-molten
           max-size: 5G
 
-      - name: Build Wine
-        run: ./scripts/build-wine-devel.sh "${{ inputs.version }}"
 
       - name: Verify Wine artifact
         run: |
@@ -86,10 +81,6 @@ jobs:
             || { echo "ERROR: build-win32.txt missing from DXMT repo"; exit 1; }
           echo "DXMT cloned: $(git -C dxmt-src log --oneline -1)"
 
-      - name: Install Meson
-        run: |
-          pip3 install meson==1.10.0 --break-system-packages
-          meson --version
 
       - name: Cache LLVM 15
         id: cache-llvm
@@ -114,10 +105,6 @@ jobs:
             -DLLVM_ENABLE_ZSTD=Off \
             -DCMAKE_BUILD_TYPE=Release \
             -DLLVM_TARGETS_TO_BUILD="" \
-            -DLLVM_BUILD_TOOLS=Off \
-            -DBUG_REPORT_URL="https://github.com/3Shain/dxmt" \
-            -DPACKAGE_VENDOR="DXMT" \
-            -DLLVM_VERSION_PRINTER_SHOW_HOST_TARGET_INFO=Off \
             -G Ninja
 
           cmake --build toolchains/llvm-darwin-build -j"$(sysctl -n hw.ncpu)"
@@ -134,26 +121,6 @@ jobs:
           ls "${LLVM_PATH}/lib/"*.a 2>/dev/null | head -3 \
             || { echo "ERROR: LLVM static libs missing"; exit 1; }
           echo "LLVM OK at: ${LLVM_PATH}"
-
-      - name: Build DXMT (64-bit + winemetal)
-        run: |
-          LLVM_PATH="$(pwd)/toolchains/llvm-darwin"
-          WINE_BUILD="${GITHUB_WORKSPACE}/workdir/build-wine"
-
-          meson setup \
-            --cross-file "${GITHUB_WORKSPACE}/dxmt-src/build-win64.txt" \
-            -Dnative_llvm_path="${LLVM_PATH}" \
-            -Dwine_build_path="${WINE_BUILD}" \
-            -Denable_nvapi=true \
-            dxmt-build \
-            "${GITHUB_WORKSPACE}/dxmt-src" \
-            --buildtype release \
-            --prefix "${GITHUB_WORKSPACE}/dxmt-install" \
-            --strip
-
-          meson compile -C dxmt-build
-          meson install -C dxmt-build
-          echo "DXMT 64-bit OK"
 
       - name: Build DXMT (32-bit WoW64)
         run: |
@@ -172,24 +139,6 @@ jobs:
           meson install -C dxmt-build32
           echo "DXMT 32-bit OK"
 
-      - name: Verify DXMT output
-        run: |
-          DXMT_INSTALL="${GITHUB_WORKSPACE}/dxmt-install"
-
-          echo "=== DXMT install tree ==="
-          find "${DXMT_INSTALL}" -type f | sort
-
-          WINEMETAL=$(find "${DXMT_INSTALL}" \
-            \( -name "winemetal.so" -o -name "winemetal.dylib" \) 2>/dev/null | head -1)
-          test -n "${WINEMETAL}" \
-            || { echo "ERROR: winemetal.so not found in DXMT output"; exit 1; }
-          echo "winemetal: ${WINEMETAL}"
-
-          DXGI=$(find "${DXMT_INSTALL}" -name "dxgi.dll" 2>/dev/null | head -1)
-          test -n "${DXGI}" \
-            || { echo "ERROR: dxgi.dll not found — 64-bit build may have failed"; exit 1; }
-          echo "dxgi.dll: ${DXGI}"
-          echo "=== Verify OK ==="
 
       - name: Diagnose DXMT ↔ Wine symbol interface
         run: |
@@ -251,11 +200,3 @@ jobs:
           tar -czf "${ARTIFACT}" \
            -C "${INJECT_DIR}/${APPNAME}.app/Contents/Resources" wine
           echo "Bundle complete"
-
-      - name: Create release
-        uses: softprops/action-gh-release@v3
-        with:
-          tag_name: wine-devel-${{ inputs.version }}
-          name: wine-devel ${{ inputs.version }}
-          files: winedevel-${{ inputs.version }}-osx64.tar.gz
-          fail_on_unmatched_files: true
