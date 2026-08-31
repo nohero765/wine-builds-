@@ -1,12 +1,10 @@
 # wine-builds
-the wine that will be used for the TruckersMP launcher.
+the builds that will be used for the TruckersMP launcher.
 
 > [!NOTE]
-> Still being worked on. A lot of things will be changed. 
-
-> [!WARNING] 
->Known issues as of 9/7/2026                                                                
->Telemetry server fails to run under this wine due to wine mono version having bug with networking the telemetry server uses upgrading or downgrading wine mono will fix it              
+> changed to use Crossover wine source.                  
+> old builds will still be up for downloads if anyone still wants to use them.
+          
 
 ## Credits
 
