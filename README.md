@@ -1,5 +1,5 @@
 # wine-builds
-the builds that will be used for the TruckersMP launcher.
+the builds that will be used for the TruckersMP launcher and TrucklineMP launcher.
 
 > [!NOTE]
 > changed to use Crossover wine source.                  
