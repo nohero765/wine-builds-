@@ -1,5 +1,5 @@
 # wine-builds
-the builds that will be used for the TruckersMP launcher and TrucklineMP launcher.
+the builds that will be used for the TruckersMP For macOS launcher, TrucklineMP For macOS launcher and HaulMP For macOS Launcher.
 
 > [!NOTE]
 > changed to use Crossover wine source.                  
